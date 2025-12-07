@@ -2,11 +2,11 @@ import modal
 
 # --- CONFIGURATION ---
 BASE_MODEL_ID = "Qwen/Qwen3-VL-8B-Instruct"
-ADAPTER_REPO_ID = "pookie0345/qwen3vl-ft-vqa-special"
-MERGED_MODEL_DIR = "/data/models/merged-qwen-vl-vqa"
+ADAPTER_REPO_ID = "Aksha-Drishti/qwen3vl-ft-caption-special"
+MERGED_MODEL_DIR = "/data/models/merged-qwen-vl-caption"
 
 # Create a fresh volume for merged model
-vol = modal.Volume.from_name("vlm-weights-merged-vqa-special", create_if_missing=True)
+vol = modal.Volume.from_name("vlm-weights-merged-caption-special", create_if_missing=True)
 
 # We need recent transformers/peft for Qwen3-VL
 image = (
@@ -22,14 +22,14 @@ image = (
     )
 )
 
-app = modal.App("merge-qwen3-vl-vqa-special")
+app = modal.App("merge-qwen3-vl-caption-special")
 
 @app.function(
     image=image,
     volumes={"/data/models": vol},
     secrets=[modal.Secret.from_name("huggingface-secret")],
     timeout=3600,
-    gpu="A100-80GB"  # High RAM needed to load base + adapter for merging
+    # gpu="A100-80GB"  # High RAM needed to load base + adapter for merging
 )
 def merge_model():
     import torch
@@ -70,8 +70,18 @@ def merge_model():
     )
     processor.save_pretrained(MERGED_MODEL_DIR)
     
+    # Verify files were saved
+    import os
+    if os.path.exists(MERGED_MODEL_DIR):
+        file_count = len([f for f in os.listdir(MERGED_MODEL_DIR) if os.path.isfile(os.path.join(MERGED_MODEL_DIR, f))])
+        print(f"✅ Verified: {file_count} files saved to {MERGED_MODEL_DIR}")
+    else:
+        raise RuntimeError(f"❌ Model directory {MERGED_MODEL_DIR} was not created!")
+    
     # Commit the volume to persist changes
-    vol.commit()
+    # Get fresh reference to volume inside function (required for Modal)
+    volume = modal.Volume.from_name("vlm-weights-merged-caption-special", create_if_missing=False)
+    volume.commit()
     
     print("✅ Merge Complete! You can now serve this path.")
 

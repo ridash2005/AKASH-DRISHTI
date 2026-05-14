@@ -485,13 +485,3 @@ curl -X POST http://localhost:8000/sam3/count \
 | GPU Utilization | 20-30% | 80-95% |
 
 ---
-
-## License
-
-[Add license information]
-
----
-
-**Author**: Animesh Raj  
-**System**: SAM3 Agent v2.0  
-**Last Updated**: December 2025
